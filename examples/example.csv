@@ -1,0 +1,3 @@
+t2w,lab,lab_vent,ga
+sub-001_ses-1_T2w.nii.gz,sub-001_ses-1_T2w-label_CP.nii.gz,sub-001_ses-1_T2w-label_vent.nii.gz,32.0
+sub-002_ses-1_T2w.nii.gz,sub-002_ses-1_T2w-label_CP.nii.gz,sub-002_ses-1_T2w-label_vent.nii.gz,34.5

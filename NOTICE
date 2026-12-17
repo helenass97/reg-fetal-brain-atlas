@@ -1,0 +1,13 @@
+Fetal brain T2w registration
+Copyright 2020-2023 Irina Grigorescu
+Copyright 2020-2023 King's College London
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This is a modified version of the multi-channel registration code by Irina
+Grigorescu (King's College London), extended for fetal T2w brains: deeper
+network, NCC then LNCC loss, KL warm-up, faster smoothing, validation Dice,
+registration of a single pair, and MIRTK preprocessing.
+
+Some layers are adapted from VoxelMorph
+(https://github.com/voxelmorph/voxelmorph), Apache License 2.0.

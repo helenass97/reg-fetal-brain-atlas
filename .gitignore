@@ -1,0 +1,13 @@
+# images, subject lists, weights and results stay out of GitHub
+*.nii
+*.nii.gz
+!/data/preprocessing/templates/t2-t36.00-pad.nii.gz
+*.csv
+!/examples/*.csv
+*.ckpt
+*.dof
+/check-*/
+/results-*/
+/best-model/
+__pycache__/
+.DS_Store
