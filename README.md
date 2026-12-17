@@ -35,81 +35,59 @@ Put the brain-masked images in this structure (or change the three paths at the 
 data/dhcp-orig/
     sub-XXX_ses-XXX/
         sub-XXX_ses-XXX_preproc_masked.nii.gz
-        sub-XXX_ses-XXX-label-bounti-tr_pad_to_256.nii.gz    (optional)
+        sub-XXX_ses-XXX-label.nii.gz    
 ```
 
 ```bash
 bash preprocessing/register-mirtk.sh
 ```
 
-Each subject gets a folder in `data/preprocessing/output-data-preproc-mirtk/` with the aligned image (`_aligned.nii.gz`, 256 x 256 x 256 at 0.5 mm) and the affine transformation (`_affine.dof`). The code resamples to 128 x 128 x 128 at 1 mm for the network.
+Each subject gets a folder in `data/preprocessing` with the aligned image (`_aligned.nii.gz`, 256 x 256 x 256 at 0.5 mm) and the affine transformation (`_affine.dof`). The code resamples to 128 x 128 x 128 at 1 mm for the network.
 
-The template, `data/preprocessing/templates/t2-t36.00-pad.nii.gz`, is the 36-week image of the [dHCP fetal atlas](https://gin.g-node.org/kcl_cdb/fetal_brain_mri_atlas) padded to 256 x 256 x 256.
+The template, `data/preprocessing/templates/t2-t36.00.nii.gz`, is the 36-week image of the [dHCP fetal atlas](https://gin.g-node.org/kcl_cdb/fetal_brain_mri_atlas) padded to 256 x 256 x 256.
 
 ## 2. Register two images
 
 Put the trained model in `best-model/`, then:
 
 ```bash
-ALIGNED=data/preprocessing/output-data-preproc-mirtk
+ALIGNED=data/preprocessing
 
 python register_pair.py \
     --fixed  $ALIGNED/sub-001_ses-1/sub-001_ses-1_aligned.nii.gz \
     --moving $ALIGNED/sub-002_ses-1/sub-002_ses-1_aligned.nii.gz \
-    --checkpoint best-model/latest-20k-32-38GA.ckpt \
+    --checkpoint best-model/latest.ckpt \
     --output results-pair
 ```
 
-To warp the labels of the moving image too, add `--moving_label $ALIGNED/sub-002_ses-1/sub-002_ses-1_label-bounti-tr_aligned.nii.gz`.
+To warp the labels of the moving image too, add `--moving_label $ALIGNED/sub-002_ses-1/sub-002_ses-1_label_aligned.nii.gz`.
 
 | Output | Content |
 |---|---|
 | `moved_img.nii.gz` | moving image aligned to the fixed one, 0.5 mm |
 | `moved_label.nii.gz` | the warped labels |
 | `disp_field_pos.nii.gz`, `disp_field_neg.nii.gz` | forward and inverse displacement field, in voxels of the 1 mm grid |
-| `Example_pair_E1.png` | figure with fixed, moving, moved, difference and Jacobian |
-
-| Trained model | Age range | Download |
-|---|---|---|
-| `latest-15k-20-26GA.ckpt` | 20-26 weeks | TODO: link |
-| `latest-15k-24-30GA.ckpt` | 24-30 weeks | TODO: link |
-| `latest-20k-32-38GA.ckpt` | 32-38 weeks | TODO: link |
-
-`--smooth` must be the smoothing value used to train the model (`ssz` in `train_baseline.py`). The default is 0.9.
 
 To bring the warped labels from the template space back to the original size and position of the fixed subject:
 
 ```bash
 mirtk transform-image results-pair/moved_label.nii.gz moved_label_original.nii.gz \
     -dofin_i $ALIGNED/sub-001_ses-1/sub-001_ses-1_affine.dof \
-    -target data/dhcp-orig/sub-001_ses-1/sub-001_ses-1_preproc_masked.nii.gz -labels all
+    -target data/original/sub-001_ses-1/sub-001_ses-1.nii.gz -labels all
 ```
-
-Measure volumes after this step, not in the template space.
 
 ## 3. Training
 
-1. Copy the aligned images into one folder, named `<subject>_T2w.nii.gz`:
-
-   ```bash
-   OUT=data/preprocessing/train-data/24-30-new
-   mkdir -p $OUT
-   for dir in data/preprocessing/output-data-preproc-mirtk/sub-*_ses-*; do
-       sub=$(basename $dir)
-       cp $dir/${sub}_aligned.nii.gz $OUT/${sub}_T2w.nii.gz
-   done
-   ```
-
-2. Make the CSV files (columns `t2w,lab,lab_vent,ga`, see `examples/example.csv`):
+1. Make the CSV files with the training/validation paths (columns `t2w,lab,lab_vent,ga`, see `examples/example.csv`):
 
    | Setting in `train_baseline.py` | Content |
    |---|---|
    | `train_csv`, `fixed_csv` | moving and fixed training subjects (can be the same file) |
    | `valid_csv`, `fixed_csv_val` | moving and fixed validation subjects |
 
-   `lab` and `lab_vent` are binary masks of the cortical plate and the ventricles. Only the validation subjects need these files, to compute Dice, but the columns must be filled in for everyone.
+   `lab` and `lab_vent` are binary masks of the cortical plate and the ventricles.
 
-3. Set the paths, age range and loss weights in `train_baseline.py`, then run:
+2. Set the paths, age range and loss weights in `train_baseline.py`, then run:
 
    ```bash
    python train_baseline.py
